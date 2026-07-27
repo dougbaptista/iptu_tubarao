@@ -134,11 +134,25 @@ o site da prefeitura provavelmente mudou;
 
 ## Desenvolvimento
 
-Os testes cobrem a leitura da página e não exigem um Home Assistant instalado:
+A suíte tem dois níveis. O primeiro cobre a leitura da página e roda em
+qualquer lugar, sem Home Assistant instalado:
 
 ```bash
 pip install -r requirements-test.txt
 pytest
+```
+
+O segundo sobe uma instância do Home Assistant de verdade e exercita o fluxo de
+configuração, o setup e o unload da entrada, a migração de identificadores e o
+estado das entidades, sempre com o HTTP mockado sobre as mesmas capturas do
+site. Esses testes são pulados automaticamente quando o Home Assistant não está
+disponível. Para rodá-los (Python 3.12 — veja o porquê em
+`requirements-dev.txt`):
+
+```bash
+uv venv --python 3.12 .venv
+uv pip install --python .venv/Scripts/python.exe -r requirements-dev.txt
+.venv/Scripts/python.exe -m pytest
 ```
 
 As respostas do site usadas nos testes ficam em `tests/fixtures/` — veja o

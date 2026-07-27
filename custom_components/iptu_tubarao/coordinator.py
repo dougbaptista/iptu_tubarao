@@ -33,6 +33,16 @@ from .parser import (
 _LOGGER = logging.getLogger(__name__)
 
 
+def _tamanho_declarado(cabecalho: str | None) -> int | None:
+    """Lê o ``Content-Length``, ignorando valor ausente ou malformado."""
+    if cabecalho is None:
+        return None
+    try:
+        return int(cabecalho)
+    except ValueError:
+        return None
+
+
 async def async_consultar(
     hass: HomeAssistant, session: aiohttp.ClientSession, cpf: str
 ) -> Debitos:
@@ -57,7 +67,10 @@ async def async_consultar(
                 f"A consulta respondeu HTTP {resposta.status}."
             )
 
-        declarado = resposta.content_length
+        # Lido do cabeçalho em vez de ``resposta.content_length``: são a mesma
+        # informação, mas o header é o que os utilitários de teste do Home
+        # Assistant expõem, o que mantém este limite exercitável.
+        declarado = _tamanho_declarado(resposta.headers.get("Content-Length"))
         if declarado is not None and declarado > MAX_RESPONSE_BYTES:
             raise SiteUnavailableError(
                 f"Resposta de {declarado} bytes, acima do limite."

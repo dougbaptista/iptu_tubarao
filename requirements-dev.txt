@@ -1,0 +1,13 @@
+# Suíte completa: acrescenta os testes que sobem uma instância do Home
+# Assistant (config flow, setup/unload, migração de identificadores, estado
+# das entidades).
+#
+# Puxa o Home Assistant inteiro. Exige Python 3.12: em 3.13+ o lru-dict, que
+# vem como dependência, não tem wheel para Windows e precisaria de compilador
+# C. Para montar o ambiente:
+#
+#     uv venv --python 3.12 .venv
+#     uv pip install --python .venv/Scripts/python.exe -r requirements-dev.txt
+#
+-r requirements-test.txt
+pytest-homeassistant-custom-component>=0.13.195
