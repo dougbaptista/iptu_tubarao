@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "IPTU Tubarão",
+        "description": "Enter the CPF registered with the Tubarão (SC) city hall to track property tax debts.",
+        "data": {
+          "cpf": "CPF"
+        },
+        "data_description": {
+          "cpf": "Digits only or formatted; the check digits are validated locally. The CPF is stored but never shown in full by the entities."
+        }
+      }
+    },
+    "error": {
+      "invalid_cpf": "This CPF is not valid. Check the digits and try again.",
+      "cpf_not_found": "This CPF is valid, but the Tubarão city hall has no record for it.",
+      "cannot_connect": "Could not reach the city hall website. It may be offline; try again later.",
+      "unexpected_layout": "The city hall website answered in an unexpected format. The page layout has probably changed and the integration needs an update.",
+      "unknown": "Unexpected error. Check the Home Assistant logs for details."
+    },
+    "abort": {
+      "already_configured": "This CPF is already configured."
+    }
+  }
+}

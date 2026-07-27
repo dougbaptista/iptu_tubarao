@@ -1,244 +1,166 @@
-import logging
-import httpx
-from bs4 import BeautifulSoup
-from datetime import datetime, timedelta
+"""Sensores da integração IPTU Tubarão."""
 
-from homeassistant.components.sensor import SensorEntity
-from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
-from homeassistant.core import HomeAssistant
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity import EntityCategory
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-_LOGGER = logging.getLogger(__name__)
+from .const import (
+    BASE_URL,
+    DOMAIN,
+    KEY_CPF,
+    KEY_NEXT_DUE,
+    KEY_OWNER,
+    KEY_STATUS,
+    KEY_TOTAL,
+    KEY_TOTAL_SEM_DESCONTO,
+    KEY_TOTAL_UNICA,
+    STATUS_COM_DEBITO,
+    STATUS_SEM_DEBITO,
+)
+from .coordinator import IptuTubaraoCoordinator
+from .parser import Debitos
 
-DEFAULT_NAME = "IPTU Tubarão"
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities):
-    """Configura os sensores a partir de uma config_entry."""
-    cpf = entry.data.get("cpf")
+@dataclass(frozen=True, kw_only=True)
+class IptuSensorDescription(SensorEntityDescription):
+    """Descreve um sensor e como extrair seu valor."""
 
-    # Cria o coordenador com atualização diária
-    coordinator = IptuTubaraoCoordinator(hass, cpf=cpf)
-    await coordinator.async_config_entry_first_refresh()
+    valor: Callable[[Debitos, IptuTubaraoCoordinator], object]
 
-    # Define os sensores
-    entities = [
-        IptuTubaraoSensorCPF(coordinator, cpf),
-        IptuTubaraoSensorNome(coordinator, cpf),
-        IptuTubaraoSensorStatus(coordinator, cpf),
-        IptuTubaraoSensorValorTotalSemJuros(coordinator, cpf),
-        IptuTubaraoSensorValorTaxaUnica(coordinator, cpf),
-        IptuTubaraoSensorValorTotalSemDesconto(coordinator, cpf),
-        IptuTubaraoSensorProximaDataVencimento(coordinator, cpf),
-    ]
 
-    async_add_entities(entities, update_before_add=True)
+def _dinheiro(campo: str) -> Callable[[Debitos, IptuTubaraoCoordinator], float]:
+    return lambda dados, _: getattr(dados, campo)
 
-class IptuTubaraoCoordinator(DataUpdateCoordinator):
-    """Coordenador para buscar os dados periodicamente."""
 
-    def __init__(self, hass: HomeAssistant, cpf: str):
-        super().__init__(
-            hass,
-            _LOGGER,
-            name=f"iptu_tubarao_coordinator_{cpf}",
-            update_interval=timedelta(days=1),  # Atualiza uma vez por dia
+SENSORES: tuple[IptuSensorDescription, ...] = (
+    IptuSensorDescription(
+        key=KEY_OWNER,
+        name="Nome do Proprietário",
+        icon="mdi:account-badge",
+        valor=lambda dados, _: dados.owner,
+    ),
+    IptuSensorDescription(
+        key=KEY_STATUS,
+        name="Status de Débitos",
+        icon="mdi:alert",
+        device_class=SensorDeviceClass.ENUM,
+        options=[STATUS_COM_DEBITO, STATUS_SEM_DEBITO],
+        valor=lambda dados, _: (
+            STATUS_COM_DEBITO if dados.has_debts else STATUS_SEM_DEBITO
+        ),
+    ),
+    IptuSensorDescription(
+        key=KEY_TOTAL,
+        name="Valores Totais (Sem Juros)",
+        icon="mdi:currency-brl",
+        device_class=SensorDeviceClass.MONETARY,
+        native_unit_of_measurement="BRL",
+        state_class=SensorStateClass.TOTAL,
+        suggested_display_precision=2,
+        valor=_dinheiro("total"),
+    ),
+    IptuSensorDescription(
+        key=KEY_TOTAL_UNICA,
+        name="Valor Taxa Única",
+        icon="mdi:currency-brl",
+        device_class=SensorDeviceClass.MONETARY,
+        native_unit_of_measurement="BRL",
+        state_class=SensorStateClass.TOTAL,
+        suggested_display_precision=2,
+        valor=_dinheiro("total_unica"),
+    ),
+    IptuSensorDescription(
+        key=KEY_TOTAL_SEM_DESCONTO,
+        name="Valor Total Sem Desconto",
+        icon="mdi:currency-brl",
+        device_class=SensorDeviceClass.MONETARY,
+        native_unit_of_measurement="BRL",
+        state_class=SensorStateClass.TOTAL,
+        suggested_display_precision=2,
+        valor=_dinheiro("total_sem_desconto"),
+    ),
+    IptuSensorDescription(
+        key=KEY_NEXT_DUE,
+        name="Próxima Data de Vencimento",
+        icon="mdi:calendar",
+        # device_class DATE devolve um objeto date: dá para usar em templates
+        # e automações sem parsear string, ao contrário do "dd/mm/aaaa" antigo.
+        device_class=SensorDeviceClass.DATE,
+        valor=lambda dados, _: dados.next_due,
+    ),
+    IptuSensorDescription(
+        key=KEY_CPF,
+        name="CPF Formatado",
+        icon="mdi:account",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        valor=lambda _, coordinator: coordinator.cpf_mascarado,
+    ),
+)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Cria os sensores a partir do coordinator já inicializado."""
+    coordinator: IptuTubaraoCoordinator = hass.data[DOMAIN][entry.entry_id]
+    async_add_entities(IptuSensor(coordinator, desc) for desc in SENSORES)
+
+
+class IptuSensor(CoordinatorEntity[IptuTubaraoCoordinator], SensorEntity):
+    """Sensor genérico definido por uma descrição."""
+
+    entity_description: IptuSensorDescription
+
+    def __init__(
+        self,
+        coordinator: IptuTubaraoCoordinator,
+        description: IptuSensorDescription,
+    ) -> None:
+        super().__init__(coordinator)
+        self.entity_description = description
+        # unique_id derivado do entry_id: o CPF não fica mais gravado no
+        # registro de entidades nem nos backups.
+        self._attr_unique_id = f"{coordinator.entry.entry_id}_{description.key}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, coordinator.entry.entry_id)},
+            name=f"IPTU Tubarão ({coordinator.cpf_mascarado})",
+            manufacturer="Prefeitura de Tubarão",
+            model="Consulta de IPTU e outros débitos",
+            configuration_url=BASE_URL,
         )
-        self._cpf = cpf
-        self._session = httpx.AsyncClient(verify=True)
 
-    async def _async_update_data(self):
-        """Busca os dados no site e retorna como dicionário."""
-        return await self._fetch_debitos()
+    @property
+    def native_value(self) -> object:
+        """Valor conforme a descrição do sensor."""
+        dados = self.coordinator.data
+        if dados is None:
+            return None
+        return self.entity_description.valor(dados, self.coordinator)
 
-    async def _fetch_debitos(self):
-        """Faz a requisição ao site e processa os dados."""
-        url = "https://tubarao-sc.prefeituramoderna.com.br/meuiptu/index.php?cidade=tubarao"
-
-        try:
-            # Acessa a página inicial
-            await self._session.get(url, timeout=30)
-        except Exception as err:
-            _LOGGER.error("Erro ao acessar URL inicial: %s", err)
-            raise
-
-        form_data = {"documento": self._cpf, "inscricao": "", "st_menu": "1"}
-
-        try:
-            # Envia o CPF no formulário
-            response = await self._session.post(url, data=form_data, timeout=30)
-            response.raise_for_status()
-        except Exception as err:
-            _LOGGER.error("Erro ao enviar CPF: %s", err)
-            raise
-
-        soup = BeautifulSoup(response.text, "html.parser")
-        _LOGGER.debug("HTML recebido: %s", soup.prettify())
-
-        # Inicializa os dados
-        data = {
-            "cpf_formatado": self._formatar_cpf(self._cpf),
-            "tem_debitos": False,
-            "mensagem": "Nenhum débito encontrado",
-            "proprietario": "Desconhecido",
-            "valores_totais": 0.0,
-            "valor_total_unica": 0.0,
-            "valor_total_sem_desconto": 0.0,
-            "proxima_data_vencimento": None,
+    @property
+    def extra_state_attributes(self) -> dict:
+        """Contexto comum a todos os sensores."""
+        dados = self.coordinator.data
+        ultima = self.coordinator.last_successful_update
+        atributos: dict[str, object] = {
+            "last_successful_update": ultima.isoformat() if ultima else None,
         }
-
-        # Verifica se há débitos
-        if "Não foram localizados débitos" not in soup.get_text():
-            data["tem_debitos"] = True
-            data["mensagem"] = "Débitos localizados"
-
-            try:
-                # Captura VALORES TOTAIS
-                valores_totais_element = soup.find("td", string="VALORES TOTAIS:")
-                if valores_totais_element:
-                    valor_texto = valores_totais_element.find_next("td").text.strip()
-                    data["valores_totais"] = float(valor_texto.replace(".", "").replace(",", "."))
-
-                # Captura VALOR TAXA ÚNICA
-                valor_taxa_unica_element = soup.find("td", string="VALOR TOTAL ÚNICA:")
-                if valor_taxa_unica_element:
-                    valor_texto = valor_taxa_unica_element.find_next("td").text.strip()
-                    data["valor_total_unica"] = float(valor_texto.replace(".", "").replace(",", "."))
-
-                # Captura VALOR SEM DESCONTO
-                td_elements = soup.find_all('td', class_='pt-2')
-                if td_elements:
-                    td = td_elements[-1]
-                    div = td.find('div', style="border-top:#999999 1px solid;")
-                    if div:
-                        valor_texto = div.get_text(strip=True)
-                        data["valor_total_sem_desconto"] = float(valor_texto.replace(".", "").replace(",", "."))
-
-                # Captura todas as datas de vencimento
-                datas = []
-                for td in td_elements:
-                    date_div = td.find("div", align="center")
-                    if date_div:
-                        date_str = date_div.get_text(strip=True)
-                        try:
-                            date_obj = datetime.strptime(date_str, "%d/%m/%Y")
-                            datas.append(date_obj)
-                        except ValueError:
-                            continue
-
-                # Filtra datas futuras ou iguais a hoje e encontra a menor
-                hoje = datetime.today()
-                futuras = [d for d in datas if d >= hoje]
-                if futuras:
-                    proxima_data = min(futuras)
-                    data["proxima_data_vencimento"] = proxima_data.strftime("%d/%m/%Y")
-
-            except Exception as err:
-                _LOGGER.error("Erro ao processar valores: %s", err)
-
-        # Captura o nome do proprietário
-        nome_element = soup.select_one("span.mr-2.d-none.d-lg-inline.text-gray-600.small")
-        if nome_element:
-            data["proprietario"] = nome_element.get_text(strip=True)
-
-        return data
-
-    @staticmethod
-    def _formatar_cpf(cpf: str) -> str:
-        """Formata o CPF no padrão XXX.XXX.XXX-XX."""
-        cpf = cpf.zfill(11)
-        return f"{cpf[:3]}.{cpf[3:6]}.{cpf[6:9]}-{cpf[9:]}"
-
-
-# Sensores
-class IptuTubaraoSensorCPF(CoordinatorEntity, SensorEntity):
-    """Sensor para exibir o CPF formatado."""
-    def __init__(self, coordinator, cpf):
-        super().__init__(coordinator)
-        self._attr_unique_id = f"iptu_tubarao_cpf_{cpf}"
-        self._attr_name = "CPF Formatado"
-        self._attr_icon = "mdi:account"
-
-    @property
-    def native_value(self):
-        return self.coordinator.data.get("cpf_formatado")
-
-
-class IptuTubaraoSensorNome(CoordinatorEntity, SensorEntity):
-    """Sensor para exibir o nome do proprietário."""
-    def __init__(self, coordinator, cpf):
-        super().__init__(coordinator)
-        self._attr_unique_id = f"iptu_tubarao_nome_{cpf}"
-        self._attr_name = "Nome do Proprietário"
-        self._attr_icon = "mdi:account-badge"
-
-    @property
-    def native_value(self):
-        return self.coordinator.data.get("proprietario")
-
-
-class IptuTubaraoSensorStatus(CoordinatorEntity, SensorEntity):
-    """Sensor para exibir o status de débitos."""
-    def __init__(self, coordinator, cpf):
-        super().__init__(coordinator)
-        self._attr_unique_id = f"iptu_tubarao_status_{cpf}"
-        self._attr_name = "Status de Débitos"
-        self._attr_icon = "mdi:alert"
-
-    @property
-    def native_value(self):
-        return "com_debito" if self.coordinator.data.get("tem_debitos") else "sem_debito"
-
-
-class IptuTubaraoSensorValorTotalSemJuros(CoordinatorEntity, SensorEntity):
-    """Sensor para VALORES TOTAIS."""
-    def __init__(self, coordinator, cpf):
-        super().__init__(coordinator)
-        self._attr_unique_id = f"iptu_tubarao_valores_totais_{cpf}"
-        self._attr_name = "Valores Totais (Sem Juros)"
-        self._attr_unit_of_measurement = "R$"
-        self._attr_icon = "mdi:currency-usd"
-
-    @property
-    def native_value(self):
-        return self.coordinator.data.get("valores_totais")
-
-
-class IptuTubaraoSensorValorTaxaUnica(CoordinatorEntity, SensorEntity):
-    """Sensor para VALOR TAXA ÚNICA."""
-    def __init__(self, coordinator, cpf):
-        super().__init__(coordinator)
-        self._attr_unique_id = f"iptu_tubarao_valor_taxa_unica_{cpf}"
-        self._attr_name = "Valor Taxa Única"
-        self._attr_unit_of_measurement = "R$"
-        self._attr_icon = "mdi:currency-usd"
-
-    @property
-    def native_value(self):
-        return self.coordinator.data.get("valor_total_unica")
-
-
-class IptuTubaraoSensorValorTotalSemDesconto(CoordinatorEntity, SensorEntity):
-    """Sensor para VALOR SEM DESCONTO."""
-    def __init__(self, coordinator, cpf):
-        super().__init__(coordinator)
-        self._attr_unique_id = f"iptu_tubarao_valor_total_sem_desconto_{cpf}"
-        self._attr_name = "Valor Total Sem Desconto"
-        self._attr_unit_of_measurement = "R$"
-        self._attr_icon = "mdi:currency-usd"
-
-    @property
-    def native_value(self):
-        return self.coordinator.data.get("valor_total_sem_desconto")
-
-
-class IptuTubaraoSensorProximaDataVencimento(CoordinatorEntity, SensorEntity):
-    """Sensor para a próxima data de vencimento."""
-    def __init__(self, coordinator, cpf):
-        super().__init__(coordinator)
-        self._attr_unique_id = f"iptu_tubarao_proxima_data_vencimento_{cpf}"
-        self._attr_name = "Próxima Data de Vencimento"
-        self._attr_icon = "mdi:calendar"
-
-    @property
-    def native_value(self):
-        return self.coordinator.data.get("proxima_data_vencimento")
+        if dados is not None and self.entity_description.key == KEY_NEXT_DUE:
+            atributos["due_dates"] = [d.isoformat() for d in dados.due_dates]
+        return atributos

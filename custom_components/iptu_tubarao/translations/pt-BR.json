@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "IPTU Tubarão",
+        "description": "Informe o CPF cadastrado na Prefeitura de Tubarão (SC) para acompanhar os débitos de IPTU.",
+        "data": {
+          "cpf": "CPF"
+        },
+        "data_description": {
+          "cpf": "Com ou sem pontuação; os dígitos verificadores são conferidos localmente. O CPF fica guardado, mas as entidades nunca o exibem por inteiro."
+        }
+      }
+    },
+    "error": {
+      "invalid_cpf": "Este CPF não é válido. Confira os dígitos e tente de novo.",
+      "cpf_not_found": "O CPF é válido, mas não há cadastro para ele na Prefeitura de Tubarão.",
+      "cannot_connect": "Não foi possível acessar o site da prefeitura. Ele pode estar fora do ar; tente mais tarde.",
+      "unexpected_layout": "O site da prefeitura respondeu em um formato inesperado. O layout da página provavelmente mudou e a integração precisa ser atualizada.",
+      "unknown": "Erro inesperado. Veja os logs do Home Assistant para mais detalhes."
+    },
+    "abort": {
+      "already_configured": "Este CPF já está configurado."
+    }
+  }
+}

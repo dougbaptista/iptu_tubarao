@@ -3,7 +3,7 @@
   "content_in_root": false,
   "domain": "iptu_tubarao",
   "country": "BR",
-  "homeassistant": "2023.1.0",
+  "homeassistant": "2024.4.0",
   "render_readme": true,
   "zip_release": false,
   "filename": "custom_components/iptu_tubarao",

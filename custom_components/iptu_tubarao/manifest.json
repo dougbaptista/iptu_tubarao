@@ -1,10 +1,13 @@
 {
   "domain": "iptu_tubarao",
   "name": "IPTU Tubarão",
-  "version": "1.4.1",
-  "documentation": "https://github.com/dougbaptista/iptu_tubarao",
-  "requirements": [],
-  "dependencies": [],
   "codeowners": ["@dougbaptista"],
-  "config_flow": true
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/dougbaptista/iptu_tubarao",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/dougbaptista/iptu_tubarao/issues",
+  "requirements": ["beautifulsoup4>=4.12.0"],
+  "version": "2.0.0"
 }
