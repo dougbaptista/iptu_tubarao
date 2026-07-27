@@ -14,6 +14,7 @@ from .const import CONF_CPF, DOMAIN
 from .coordinator import async_consultar
 from .parser import (
     CpfNotFoundError,
+    SiteUnavailableError,
     UnparseableResponseError,
     is_valid_cpf,
     mask_cpf,
@@ -74,7 +75,10 @@ class IptuTubaraoConfigFlow(ConfigFlow, domain=DOMAIN):
             return "cpf_not_found"
         except UnparseableResponseError:
             return "unexpected_layout"
-        except (aiohttp.ClientError, TimeoutError):
+        except (SiteUnavailableError, aiohttp.ClientError, TimeoutError):
+            # SiteUnavailableError cobre o site no ar mas respondendo errado
+            # (um HTTP 500, por exemplo). Sem ele a resposta caía em "unknown",
+            # que manda o usuário procurar nos logs um problema que não é dele.
             return "cannot_connect"
         except Exception:  # noqa: BLE001
             _LOGGER.exception("Falha inesperada ao validar o CPF")
