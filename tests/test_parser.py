@@ -31,17 +31,52 @@ def test_pagina_com_debitos_le_todos_os_valores(html):
 
     assert resultado.owner == "FULANO DE TAL"
     assert resultado.has_debts is True
-    assert resultado.total == pytest.approx(1236.57)
-    assert resultado.total_unica == pytest.approx(1180.00)
-    assert resultado.total_sem_desconto == pytest.approx(1236.57)
+    assert resultado.total == pytest.approx(300.00)
+    assert resultado.total_sem_desconto == pytest.approx(315.00)
     assert resultado.due_dates == [
-        date(2025, 2, 10),
-        date(2025, 3, 10),
-        date(2025, 4, 10),
+        date(2026, 2, 10),
+        date(2026, 3, 10),
+        date(2026, 4, 10),
     ]
 
 
+def test_divida_parcelada_nao_inventa_cota_unica(html):
+    """Parcelamento de coleta de lixo não tem cota única.
+
+    A página simplesmente não traz o rótulo. Responder ``0.0`` afirmaria que
+    dá para quitar tudo de graça à vista; o certo é não ter resposta.
+    """
+    resultado = parser.parse_response(html("com_debitos"))
+
+    assert resultado.total_unica is None
+
+
+def test_pagina_com_cota_unica(html):
+    resultado = parser.parse_response(html("com_debitos_cota_unica"))
+
+    assert resultado.total_unica == pytest.approx(285.00)
+    # A linha da cota única vem depois da de totais: não pode roubar a leitura
+    # do total geral, que é o último valor com borda superior.
+    assert resultado.total_sem_desconto == pytest.approx(315.00)
+
+
+def test_inputs_escondidos_do_boleto_nao_viram_valores(html):
+    """Cada parcela carrega um formulário com datas e valores em ``<input>``.
+
+    O parser lê ``<div>`` e ``<td>``; se passasse a olhar ``value``, a data de
+    correção do boleto entraria como vencimento e os totais mudariam.
+    """
+    bruto = html("com_debitos")
+    assert 'name="dt_corrige" value="27/01/2026"' in bruto, "fixture perdeu o input"
+
+    resultado = parser.parse_response(bruto)
+
+    assert date(2026, 1, 27) not in resultado.due_dates
+    assert len(resultado.due_dates) == 3
+
+
 def test_pagina_sem_debitos_identifica_contribuinte_e_zera_valores(html):
+    """Sem débito, zero é a resposta certa — e não uma ausência de resposta."""
     resultado = parser.parse_response(html("sem_debitos"))
 
     assert resultado.owner == "FULANO DE TAL"

@@ -8,7 +8,7 @@ pytest.importorskip("pytest_homeassistant_custom_component")
 
 import aiohttp  # noqa: E402
 from conftest import ler_fixture  # noqa: E402
-from homeassistant.const import STATE_UNAVAILABLE  # noqa: E402
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN  # noqa: E402
 from homeassistant.core import HomeAssistant  # noqa: E402
 from homeassistant.helpers import entity_registry as er  # noqa: E402
 from pytest_homeassistant_custom_component.common import MockConfigEntry  # noqa: E402
@@ -114,27 +114,47 @@ async def test_valores_da_pagina_com_debitos(
 
     assert _estado(hass, entity_registry, entrada, KEY_OWNER).state == "FULANO DE TAL"
     assert _estado(hass, entity_registry, entrada, KEY_STATUS).state == STATUS_COM_DEBITO
-    assert _estado(hass, entity_registry, entrada, KEY_TOTAL).state == "1236.57"
-    assert _estado(hass, entity_registry, entrada, KEY_TOTAL_UNICA).state == "1180.0"
+    assert _estado(hass, entity_registry, entrada, KEY_TOTAL).state == "300.0"
     assert (
-        _estado(hass, entity_registry, entrada, KEY_TOTAL_SEM_DESCONTO).state
-        == "1236.57"
+        _estado(hass, entity_registry, entrada, KEY_TOTAL_SEM_DESCONTO).state == "315.0"
     )
+
+
+async def test_modalidade_inexistente_fica_desconhecida(
+    hass: HomeAssistant, aioclient_mock, entity_registry: er.EntityRegistry
+) -> None:
+    """A dívida da fixture é parcelada e não tem cota única.
+
+    ``0.0`` diria ao usuário que dá para quitar tudo à vista de graça; o certo
+    é o sensor não ter valor.
+    """
+    entrada = await _configurar(hass, aioclient_mock)
+
+    assert _estado(hass, entity_registry, entrada, KEY_TOTAL_UNICA).state == STATE_UNKNOWN
+
+
+async def test_cota_unica_quando_a_divida_tem(
+    hass: HomeAssistant, aioclient_mock, entity_registry: er.EntityRegistry
+) -> None:
+    entrada = await _configurar(hass, aioclient_mock, "com_debitos_cota_unica")
+
+    assert _estado(hass, entity_registry, entrada, KEY_TOTAL_UNICA).state == "285.0"
 
 
 async def test_proxima_data_e_uma_data_iso(
     hass: HomeAssistant, aioclient_mock, entity_registry: er.EntityRegistry
 ) -> None:
-    """Todas as parcelas da fixture já venceram, então não há próxima.
+    """``device_class: date`` publica ISO 8601.
 
-    O que importa aqui é o formato: ``device_class: date`` publica ISO 8601, e
-    não o ``dd/mm/aaaa`` que obrigava automações a parsear string.
+    O ``dd/mm/aaaa`` de antes obrigava as automações a parsear string. A lista
+    completa é afirmada aqui; qual delas é a próxima depende da data de hoje e
+    está coberto nos testes do parser.
     """
     entrada = await _configurar(hass, aioclient_mock)
     sensor = _estado(hass, entity_registry, entrada, KEY_NEXT_DUE)
 
     assert sensor.attributes["device_class"] == "date"
-    assert sensor.attributes["due_dates"] == ["2025-02-10", "2025-03-10", "2025-04-10"]
+    assert sensor.attributes["due_dates"] == ["2026-02-10", "2026-03-10", "2026-04-10"]
 
 
 async def test_valores_monetarios_declaram_moeda(

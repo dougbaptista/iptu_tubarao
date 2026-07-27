@@ -61,9 +61,14 @@ class Debitos:
 
     owner: str
     has_debts: bool
-    total: float = 0.0
-    total_unica: float = 0.0
-    total_sem_desconto: float = 0.0
+    # ``0.0`` só quando não há débito nenhum, onde zero é a resposta correta.
+    # Havendo débito, um rótulo ausente na página vira ``None``: a dívida pode
+    # simplesmente não ter aquela modalidade — parcelamento de coleta de lixo
+    # não tem cota única, por exemplo — e dizer "R$ 0,00" seria afirmar que ela
+    # sai de graça.
+    total: float | None = 0.0
+    total_unica: float | None = 0.0
+    total_sem_desconto: float | None = 0.0
     due_dates: list[date] = field(default_factory=list)
 
     @property
@@ -225,8 +230,8 @@ def parse_response(html: str) -> Debitos:
     return Debitos(
         owner=owner,
         has_debts=True,
-        total=total or 0.0,
-        total_unica=total_unica or 0.0,
-        total_sem_desconto=sem_desconto or 0.0,
+        total=total,
+        total_unica=total_unica,
+        total_sem_desconto=sem_desconto,
         due_dates=datas,
     )
