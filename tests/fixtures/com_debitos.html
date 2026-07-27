@@ -668,55 +668,132 @@
 
 
     <div class="card shadow mb-4">
-        <div class="card-body">
-            <table class="table table-sm table-bordered" id="tabela_debitos" width="100%">
-                <thead>
-                    <tr>
-                        <th><div align="center">PARCELA</div></th>
-                        <th><div align="center">VENCIMENTO</div></th>
-                        <th><div align="center">SITUA&Ccedil;&Atilde;O</div></th>
-                        <th><div align="right">VALOR</div></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td class="pt-2"><div align="center">1/03</div></td>
-                        <td class="pt-2"><div align="center">10/02/2025</div></td>
-                        <td class="pt-2"><div align="center">EM ABERTO</div></td>
-                        <td class="pt-2"><div align="right">412,19</div></td>
-                    </tr>
-                    <tr>
-                        <td class="pt-2"><div align="center">2/03</div></td>
-                        <td class="pt-2"><div align="center">10/03/2025</div></td>
-                        <td class="pt-2"><div align="center">EM ABERTO</div></td>
-                        <td class="pt-2"><div align="right">412,19</div></td>
-                    </tr>
-                    <tr>
-                        <td class="pt-2"><div align="center">3/03</div></td>
-                        <td class="pt-2"><div align="center">10/04/2025</div></td>
-                        <td class="pt-2"><div align="center">EM ABERTO</div></td>
-                        <td class="pt-2"><div align="right">412,19</div></td>
-                    </tr>
-                    <tr>
-                        <td class="pt-2">&nbsp;</td>
-                        <td class="pt-2">&nbsp;</td>
-                        <td class="pt-2">&nbsp;</td>
-                        <td class="pt-2"><div align="right" style="border-top:#999999 1px solid;">1.236,57</div></td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <table class="table table-sm" width="100%">
-                <tr>
-                    <td>VALORES TOTAIS:</td>
-                    <td>1.236,57</td>
-                </tr>
-                <tr>
-                    <td>VALOR TOTAL &Uacute;NICA:</td>
-                    <td>1.180,00</td>
-                </tr>
-            </table>
-        </div>
+      <div class="card-body table-responsive">
+        <table class="table table-sm table-hover" id="tabela_debitos" width="100%">
+          <thead>
+            <tr>
+              <th><div align="center">Ano</div></th>
+              <th class="d-none d-lg-table-cell"><div align="left">D&iacute;vida</div></th>
+              <th class="d-lg-none"><div align="left">Div.</div></th>
+              <th class="d-none d-lg-table-cell"><div align="center">Parcela</div></th>
+              <th class="d-none d-lg-table-cell"><div align="center">&Uacute;nica</div></th>
+              <th><div align="center">Vencimento</div></th>
+              <th class="d-none d-lg-table-cell"><div align="right">Valor</div></th>
+              <th class="d-none d-lg-table-cell"><div align="right">Multa</div></th>
+              <th class="d-none d-lg-table-cell"><div align="right">Juros</div></th>
+              <th class="d-none d-lg-table-cell"><div align="right">Corre&ccedil;&atilde;o</div></th>
+              <th><div align="right">Total</div></th>
+              <th><div align="center">Boleto</div></th>
+            </tr>
+          </thead>
+          <tbody>
+        <tr>
+          <td class="pt-2"><div align="center">2026</div></td>
+          <td class="d-none d-lg-table-cell pt-2 "><div align="left">COLETA DE LIXO - INDIVIDUAL</div></td>
+          <td class="d-lg-none pt-2"><div align="left">C.LX</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="center">1</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="center">N&Atilde;O</div></td>
+          <td class="pt-2"><div align="center">10/02/2026</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="right">100,00</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="right">0,00</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="right">0,00</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="right">0,00</div></td>
+          <td><div align="right">100,00</div></td>
+          <td>
+            <form action="emissao_boleto.php?cartao=1" method="post" id="AForm10000001" name="AForm10000001" target="_blank">
+              <input type="hidden" name="id_dividasparcelas" value="10000001" />
+              <input type="hidden" name="nr_parcela" value="1" />
+              <input type="hidden" name="st_unica" value="0" />
+              <input type="hidden" name="dt_corrige" value="27/01/2026" />
+              <input type="hidden" name="ds_divida" value="COLETA DE LIXO - INDIVIDUAL" />
+              <input type="hidden" name="vl_multa" value="0,00" />
+              <input type="hidden" name="vl_juros" value="0,00" />
+              <input type="hidden" name="vl_correcao" value="0,00" />
+              <input type="hidden" name="vl_total_10000001" id="vl_total_10000001" value="100,00" />
+              <input type="hidden" name="id_imobiliario" value="999999" />
+              <button type="submit" value="0" id="bt_boleto" name="bt_boleto" class="btn btn-light btn-sm d-print-none">
+                <span class="text-xs">Boleto</span>
+              </button>
+            </form>
+          </td>
+        </tr>
+        <tr>
+          <td class="pt-2"><div align="center">2026</div></td>
+          <td class="d-none d-lg-table-cell pt-2 "><div align="left">COLETA DE LIXO - INDIVIDUAL</div></td>
+          <td class="d-lg-none pt-2"><div align="left">C.LX</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="center">2</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="center">N&Atilde;O</div></td>
+          <td class="pt-2"><div align="center">10/03/2026</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="right">100,00</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="right">0,00</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="right">0,00</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="right">0,00</div></td>
+          <td><div align="right">100,00</div></td>
+          <td>
+            <form action="emissao_boleto.php?cartao=1" method="post" id="AForm10000002" name="AForm10000002" target="_blank">
+              <input type="hidden" name="id_dividasparcelas" value="10000002" />
+              <input type="hidden" name="nr_parcela" value="2" />
+              <input type="hidden" name="st_unica" value="0" />
+              <input type="hidden" name="dt_corrige" value="27/01/2026" />
+              <input type="hidden" name="ds_divida" value="COLETA DE LIXO - INDIVIDUAL" />
+              <input type="hidden" name="vl_multa" value="0,00" />
+              <input type="hidden" name="vl_juros" value="0,00" />
+              <input type="hidden" name="vl_correcao" value="0,00" />
+              <input type="hidden" name="vl_total_10000002" id="vl_total_10000002" value="100,00" />
+              <input type="hidden" name="id_imobiliario" value="999999" />
+              <button type="submit" value="0" id="bt_boleto" name="bt_boleto" class="btn btn-light btn-sm d-print-none">
+                <span class="text-xs">Boleto</span>
+              </button>
+            </form>
+          </td>
+        </tr>
+        <tr>
+          <td class="pt-2"><div align="center">2026</div></td>
+          <td class="d-none d-lg-table-cell pt-2 "><div align="left">COLETA DE LIXO - INDIVIDUAL</div></td>
+          <td class="d-lg-none pt-2"><div align="left">C.LX</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="center">3</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="center">N&Atilde;O</div></td>
+          <td class="pt-2"><div align="center">10/04/2026</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="right">100,00</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="right">0,00</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="right">0,00</div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><div align="right">0,00</div></td>
+          <td><div align="right">100,00</div></td>
+          <td>
+            <form action="emissao_boleto.php?cartao=1" method="post" id="AForm10000003" name="AForm10000003" target="_blank">
+              <input type="hidden" name="id_dividasparcelas" value="10000003" />
+              <input type="hidden" name="nr_parcela" value="3" />
+              <input type="hidden" name="st_unica" value="0" />
+              <input type="hidden" name="dt_corrige" value="27/01/2026" />
+              <input type="hidden" name="ds_divida" value="COLETA DE LIXO - INDIVIDUAL" />
+              <input type="hidden" name="vl_multa" value="0,00" />
+              <input type="hidden" name="vl_juros" value="0,00" />
+              <input type="hidden" name="vl_correcao" value="0,00" />
+              <input type="hidden" name="vl_total_10000003" id="vl_total_10000003" value="100,00" />
+              <input type="hidden" name="id_imobiliario" value="999999" />
+              <button type="submit" value="0" id="bt_boleto" name="bt_boleto" class="btn btn-light btn-sm d-print-none">
+                <span class="text-xs">Boleto</span>
+              </button>
+            </form>
+          </td>
+        </tr>
+        <tr>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="pt-2"><div align="right" class="text-nowrap"><b>VALORES TOTAIS:</b></div></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><b><div align="right" style="border-top:#999999 1px solid;">300,00</div></b></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><b><div align="right" style="border-top:#999999 1px solid;">2,00</div></b></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><b><div align="right" style="border-top:#999999 1px solid;">10,00</div></b></td>
+          <td class="d-none d-lg-table-cell pt-2 d-print-table-cell"><b><div align="right" style="border-top:#999999 1px solid;">3,00</div></b></td>
+          <td class="pt-2"><b><div align="right" style="border-top:#999999 1px solid;">315,00</div></b></td>
+          <td>&nbsp;</td>
+        </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
 

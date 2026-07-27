@@ -38,8 +38,8 @@ Cada CPF configurado vira um dispositivo com sete sensores:
 | Nome do Proprietário | texto | Titular registrado para o CPF |
 | Status de Débitos | enum | `com_debito` ou `sem_debito` |
 | Valores Totais (Sem Juros) | monetário (BRL) | Soma das parcelas em aberto |
-| Valor Taxa Única | monetário (BRL) | Cota única, com desconto |
-| Valor Total Sem Desconto | monetário (BRL) | Total da coluna, sem desconto |
+| Valor Taxa Única | monetário (BRL) | Cota única; sem valor se a dívida não tiver essa modalidade |
+| Valor Total Sem Desconto | monetário (BRL) | Total geral, já com multa, juros e correção |
 | Próxima Data de Vencimento | data | Vencimento futuro mais próximo, incluindo hoje |
 | CPF Formatado | diagnóstico | CPF mascarado (`***.***.777-35`) |
 
@@ -97,6 +97,11 @@ preservado.
   date`), em vez do texto `dd/mm/aaaa`. Parcela que vence *hoje* deixa de ser
   descartada.
 - **Valores monetários** ganharam `device_class: monetary` e unidade `BRL`.
+- **Modalidade que não existe na dívida fica desconhecida, não `R$ 0,00`.**
+  Parcelamento de coleta de lixo, por exemplo, não tem cota única: o sensor
+  **Valor Taxa Única** fica sem valor em vez de afirmar que dá para quitar tudo
+  à vista de graça. Não havendo débito nenhum, os três valores continuam `0`,
+  que aí é a resposta correta.
 - **Vazamento de conexões corrigido**: o cliente HTTP nunca era fechado.
   Trocado por `aiohttp`, com sessão dedicada e fechada no unload.
 - A análise do HTML saiu do event loop, que ela bloqueava a cada consulta.
