@@ -59,6 +59,9 @@ SENSORES: tuple[IptuSensorDescription, ...] = (
         icon="mdi:alert",
         device_class=SensorDeviceClass.ENUM,
         options=[STATUS_COM_DEBITO, STATUS_SEM_DEBITO],
+        # Sem translation_key, um sensor de enumeração mostra o próprio valor:
+        # o painel exibia "sem_debito" em vez de "Sem débito".
+        translation_key=KEY_STATUS,
         valor=lambda dados, _: (
             STATUS_COM_DEBITO if dados.has_debts else STATUS_SEM_DEBITO
         ),

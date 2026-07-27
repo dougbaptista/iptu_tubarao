@@ -120,6 +120,30 @@ async def test_valores_da_pagina_com_debitos(
     )
 
 
+async def test_status_chega_traduzido_ao_painel(
+    hass: HomeAssistant, aioclient_mock, entity_registry: er.EntityRegistry
+) -> None:
+    """O estado guardado é o valor cru; o painel mostra o texto traduzido.
+
+    Automações e templates continuam comparando com ``com_debito``. O que muda
+    é só o que a pessoa lê — antes o painel exibia o próprio ``com_debito``.
+    """
+    from homeassistant.helpers.translation import async_get_translations
+
+    entrada = await _configurar(hass, aioclient_mock)
+    entity_id = _entity_id(entity_registry, entrada, KEY_STATUS)
+
+    assert entity_registry.async_get(entity_id).translation_key == KEY_STATUS
+    assert hass.states.get(entity_id).state == STATUS_COM_DEBITO
+
+    traducoes = await async_get_translations(
+        hass, "pt-BR", "entity", integrations=[DOMAIN]
+    )
+    prefixo = f"component.{DOMAIN}.entity.sensor.{KEY_STATUS}.state"
+    assert traducoes[f"{prefixo}.{STATUS_COM_DEBITO}"] == "Com débito"
+    assert traducoes[f"{prefixo}.{STATUS_SEM_DEBITO}"] == "Sem débito"
+
+
 async def test_modalidade_inexistente_fica_desconhecida(
     hass: HomeAssistant, aioclient_mock, entity_registry: er.EntityRegistry
 ) -> None:

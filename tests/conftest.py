@@ -26,9 +26,15 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
 
-def _carregar_parser() -> ModuleType:
-    caminho = RAIZ / "custom_components" / "iptu_tubarao" / "parser.py"
-    spec = importlib.util.spec_from_file_location("iptu_tubarao_parser", caminho)
+def _carregar_avulso(nome: str) -> ModuleType:
+    """Importa um módulo da integração sem passar pelo pacote.
+
+    ``parser`` e ``const`` só dependem da biblioteca padrão e do BeautifulSoup,
+    mas importá-los por ``custom_components.iptu_tubarao`` executaria o
+    ``__init__.py`` da integração, que exige o Home Assistant.
+    """
+    caminho = RAIZ / "custom_components" / "iptu_tubarao" / f"{nome}.py"
+    spec = importlib.util.spec_from_file_location(f"iptu_tubarao_{nome}", caminho)
     assert spec is not None and spec.loader is not None
     modulo = importlib.util.module_from_spec(spec)
     # Registrar antes de executar: o @dataclass de ``Debitos`` consulta
@@ -38,7 +44,8 @@ def _carregar_parser() -> ModuleType:
     return modulo
 
 
-parser = _carregar_parser()
+parser = _carregar_avulso("parser")
+const = _carregar_avulso("const")
 
 
 # Tudo daqui até o fim deste bloco existe só para acomodar o

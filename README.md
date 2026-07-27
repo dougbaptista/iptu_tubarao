@@ -36,12 +36,20 @@ Cada CPF configurado vira um dispositivo com sete sensores:
 | Sensor | Tipo | Descrição |
 |---|---|---|
 | Nome do Proprietário | texto | Titular registrado para o CPF |
-| Status de Débitos | enum | `com_debito` ou `sem_debito` |
+| Status de Débitos | enum | Exibido como "Com débito" / "Sem débito" |
 | Valores Totais (Sem Juros) | monetário (BRL) | Soma das parcelas em aberto |
 | Valor Taxa Única | monetário (BRL) | Cota única; sem valor se a dívida não tiver essa modalidade |
 | Valor Total Sem Desconto | monetário (BRL) | Total geral, já com multa, juros e correção |
 | Próxima Data de Vencimento | data | Vencimento futuro mais próximo, incluindo hoje |
 | CPF Formatado | diagnóstico | CPF mascarado (`***.***.777-35`) |
+
+O **Status de Débitos** aparece traduzido no painel, mas o valor guardado
+continua sendo `com_debito` / `sem_debito` — é com esses que automações e
+templates devem comparar:
+
+```yaml
+{{ is_state('sensor.status_de_debitos', 'com_debito') }}
+```
 
 Todos os sensores trazem o atributo `last_successful_update` (ISO 8601) com o
 horário da última consulta bem-sucedida. O sensor de vencimento traz também
@@ -97,6 +105,9 @@ preservado.
   date`), em vez do texto `dd/mm/aaaa`. Parcela que vence *hoje* deixa de ser
   descartada.
 - **Valores monetários** ganharam `device_class: monetary` e unidade `BRL`.
+- **O status aparece em português no painel** ("Com débito" / "Sem débito"), em
+  vez do identificador cru. O valor do estado não mudou: automações existentes
+  seguem funcionando.
 - **Modalidade que não existe na dívida fica desconhecida, não `R$ 0,00`.**
   Parcelamento de coleta de lixo, por exemplo, não tem cota única: o sensor
   **Valor Taxa Única** fica sem valor em vez de afirmar que dá para quitar tudo

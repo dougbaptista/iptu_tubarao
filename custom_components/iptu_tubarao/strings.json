@@ -22,5 +22,15 @@
     "abort": {
       "already_configured": "This CPF is already configured."
     }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "state": {
+          "com_debito": "Has debt",
+          "sem_debito": "No debt"
+        }
+      }
+    }
   }
 }

@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 import pytest
+from conftest import const
 
 INTEGRACAO = (
     Path(__file__).resolve().parents[1] / "custom_components" / "iptu_tubarao"
@@ -90,6 +91,26 @@ def test_traducoes_tem_a_mesma_estrutura_de_strings_json(caminho):
         f"faltando: {sorted(esperadas - obtidas)}, "
         f"sobrando: {sorted(obtidas - esperadas)}"
     )
+
+
+@pytest.mark.parametrize("caminho", [STRINGS, *TRADUCOES], ids=lambda p: p.name)
+def test_todo_estado_do_sensor_de_status_esta_traduzido(caminho):
+    """Sensor de enumeração sem tradução mostra o valor cru.
+
+    O painel exibia ``sem_debito`` em vez de "Sem débito". Como o vínculo é a
+    string do ``translation_key``, uma renomeação silenciosa volta ao estado
+    anterior sem nenhum erro — daí este teste.
+    """
+    estados = _carregar(caminho)["entity"]["sensor"][const.KEY_STATUS]["state"]
+
+    assert set(estados) == {const.STATUS_COM_DEBITO, const.STATUS_SEM_DEBITO}
+
+
+def test_sensor_de_status_declara_translation_key():
+    """As traduções de estado só valem se o sensor apontar para elas."""
+    sensor = (INTEGRACAO / "sensor.py").read_text(encoding="utf-8")
+
+    assert "translation_key=KEY_STATUS" in sensor
 
 
 @pytest.mark.parametrize("caminho", [STRINGS, *TRADUCOES], ids=lambda p: p.name)

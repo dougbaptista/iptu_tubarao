@@ -22,5 +22,15 @@
     "abort": {
       "already_configured": "Este CPF já está configurado."
     }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "state": {
+          "com_debito": "Com débito",
+          "sem_debito": "Sem débito"
+        }
+      }
+    }
   }
 }
