@@ -1,0 +1,7 @@
+# Dependências só dos testes.
+#
+# A suíte cobre `parser.py`, que não importa nada do Home Assistant — por isso
+# não é preciso instalar o HA nem o pytest-homeassistant-custom-component para
+# rodá-la.
+pytest>=8.0
+beautifulsoup4>=4.12
