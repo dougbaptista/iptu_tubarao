@@ -86,6 +86,14 @@ registro de entidades, do histórico do recorder e dos backups.
 
 ## Atualizações
 
+### Versão 2.0.1
+
+- **O CPF sai também do título da entrada.** A 2.0.0 passou a mascará-lo, mas
+  só nas entradas novas: quem já tinha a integração continuava vendo o número
+  inteiro na tela de Integrações, e ele seguia indo para os logs e os backups.
+  Agora o título é migrado na atualização. Se você renomeou a entrada, o nome
+  é preservado — só o número é mascarado.
+
 ### Versão 2.0.0
 
 Reescrita da integração. Nenhuma ação é necessária ao atualizar: os

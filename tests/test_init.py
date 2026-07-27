@@ -180,6 +180,82 @@ async def test_resposta_grande_demais_e_interrompida_durante_o_download(
 
 
 # --------------------------------------------------------------------------
+# Migração do título, que expunha o CPF na tela de Integrações
+# --------------------------------------------------------------------------
+
+
+async def _configurar_com_titulo(
+    hass: HomeAssistant, titulo: str
+) -> MockConfigEntry:
+    entrada = MockConfigEntry(
+        domain=DOMAIN, unique_id=CPF, data={CONF_CPF: CPF}, title=titulo
+    )
+    entrada.add_to_hass(hass)
+    await hass.config_entries.async_setup(entrada.entry_id)
+    await hass.async_block_till_done()
+    return entrada
+
+
+async def test_titulo_legado_deixa_de_expor_o_cpf(
+    hass: HomeAssistant, aioclient_mock
+) -> None:
+    """A v1.4.1 criava a entrada como ``IPTU Tubarão (05361470945)``.
+
+    Mascarar só na criação não alcança quem já tinha a integração — e o título
+    aparece na tela de Integrações, nos logs e nos backups.
+    """
+    _consulta_ok(aioclient_mock)
+
+    entrada = await _configurar_com_titulo(hass, f"IPTU Tubarão ({CPF})")
+
+    assert CPF not in entrada.title
+    assert entrada.title == "IPTU Tubarão (***.***.777-35)"
+
+
+async def test_titulo_com_cpf_pontuado_tambem_e_mascarado(
+    hass: HomeAssistant, aioclient_mock
+) -> None:
+    _consulta_ok(aioclient_mock)
+
+    entrada = await _configurar_com_titulo(hass, "IPTU Tubarão (111.444.777-35)")
+
+    assert entrada.title == "IPTU Tubarão (***.***.777-35)"
+
+
+async def test_migracao_do_titulo_preserva_nome_dado_pelo_usuario(
+    hass: HomeAssistant, aioclient_mock
+) -> None:
+    """Só o número muda; renomear a entrada é escolha de quem usa."""
+    _consulta_ok(aioclient_mock)
+
+    entrada = await _configurar_com_titulo(hass, f"Casa da praia {CPF}")
+
+    assert entrada.title == "Casa da praia ***.***.777-35"
+
+
+async def test_titulo_sem_cpf_fica_intacto(
+    hass: HomeAssistant, aioclient_mock
+) -> None:
+    _consulta_ok(aioclient_mock)
+
+    entrada = await _configurar_com_titulo(hass, "Casa da praia")
+
+    assert entrada.title == "Casa da praia"
+
+
+async def test_migracao_do_titulo_e_idempotente(
+    hass: HomeAssistant, aioclient_mock
+) -> None:
+    _consulta_ok(aioclient_mock)
+    entrada = await _configurar_com_titulo(hass, f"IPTU Tubarão ({CPF})")
+
+    await hass.config_entries.async_reload(entrada.entry_id)
+    await hass.async_block_till_done()
+
+    assert entrada.title == "IPTU Tubarão (***.***.777-35)"
+
+
+# --------------------------------------------------------------------------
 # Migração dos unique_id que traziam o CPF
 # --------------------------------------------------------------------------
 
