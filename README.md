@@ -1,77 +1,145 @@
-# Componente Personalizado: IPTU Tubarão
+# IPTU Tubarão — integração para Home Assistant
 
-Este componente customizado para o Home Assistant permite consultar débitos relacionados ao IPTU do município de Tubarão (SC) diretamente na plataforma. Ele exibe informações como o nome do proprietário, status de débitos, valores detalhados e a próxima data de vencimento.
+Consulta os débitos de IPTU e demais tributos do município de **Tubarão (SC)**
+a partir de um CPF, e expõe nome do proprietário, situação, valores e a próxima
+data de vencimento como sensores do Home Assistant.
 
-## Funcionalidades
-
-- **CPF Formatado**: Exibe o CPF consultado no formato `XXX.XXX.XXX-XX`.
-- **Nome do Proprietário**: Mostra o nome do titular do imóvel registrado.
-- **Status de Débitos**: Informa se existem ou não débitos pendentes.
-- **Valores Detalhados**:
-  - **Valores Totais (Sem Juros)**: Soma total dos débitos.
-  - **Valor Taxa Única**: Valor para pagamento à vista.
-  - **Valor Total Sem Desconto**: Valor total sem considerar descontos aplicáveis.
-- **Próxima Data de Vencimento** (versão 1.4.1): Exibe a data mais próxima de vencimento entre as disponíveis, considerando apenas datas futuras ou iguais a hoje.
+Os dados vêm do portal
+[Meu IPTU](https://tubarao-sc.prefeituramoderna.com.br/meuiptu/index.php?cidade=tubarao)
+da Prefeitura de Tubarão. Este projeto não tem vínculo com a prefeitura.
 
 ## Requisitos
 
-- **Home Assistant**: 2022.7 ou superior.
-- **CPF válido**: O CPF precisa estar registrado no sistema de IPTU da Prefeitura de Tubarão.
+- **Home Assistant** 2024.4.0 ou superior
+- **CPF** cadastrado no sistema de IPTU da Prefeitura de Tubarão
 
 ## Instalação
 
-### Opção 1: Via HACS (Home Assistant Community Store)
-1. Certifique-se de que o **HACS** está instalado no seu Home Assistant.
-2. No HACS, vá até **Integrações > Repositórios Personalizados** (**Custom Repositories**).
-3. Adicione o repositório https://github.com/seu-repositorio/iptu-tubarao do projeto no campo **URL** e selecione o tipo **Integração**:
-4. Após adicionar o repositório, vá para a aba **Integrações**, clique em **Explorar e adicionar repositórios** e procure por **IPTU Tubarão**.
-5. Instale o componente e reinicie o Home Assistant.
-6. Após a reinicialização, vá para **Configurações > Dispositivos e Serviços > Adicionar Integração**, procure por "IPTU Tubarão" e insira o CPF a ser consultado.
+### Via HACS
 
-### Opção 2: Instalação Manual
-1. Copie os arquivos do componente para o diretório `custom_components/iptu_tubarao` na sua instalação do Home Assistant.
-2. Reinicie o Home Assistant.
-3. No menu de **Configurações**, vá até **Dispositivos e Serviços** e clique em **Adicionar Integração**.
-4. Pesquise por "IPTU Tubarão" e insira o CPF a ser consultado.
+1. No HACS, vá em **Integrações → menu ⋮ → Repositórios personalizados**.
+2. Adicione `https://github.com/dougbaptista/iptu_tubarao` com o tipo **Integração**.
+3. Procure por **IPTU Tubarão**, instale e reinicie o Home Assistant.
+4. Em **Configurações → Dispositivos e Serviços → Adicionar Integração**,
+   procure por "IPTU Tubarão" e informe o CPF.
 
-## Configuração
+### Manual
 
-Após a instalação, adicione a integração via interface do usuário. É necessário fornecer o CPF para configurar o componente.
+1. Copie a pasta `custom_components/iptu_tubarao` para dentro de
+   `custom_components/` na sua instalação.
+2. Reinicie o Home Assistant e adicione a integração pela interface.
 
-## Sensores Criados
+## Sensores
 
-| Sensor                                      | Descrição                                                                 |
-|---------------------------------------------|---------------------------------------------------------------------------|
-| `sensor.iptu_tubarao_cpf`                   | Exibe o CPF formatado.                                                   |
-| `sensor.iptu_tubarao_nome`                  | Mostra o nome do proprietário.                                           |
-| `sensor.iptu_tubarao_status`                | Indica se há débitos (`com_debito` ou `sem_debito`).                     |
-| `sensor.iptu_tubarao_valores_totais`        | Exibe o valor total dos débitos (sem juros).                             |
-| `sensor.iptu_tubarao_valor_taxa_unica`      | Valor para pagamento único com desconto.                                 |
-| `sensor.iptu_tubarao_valor_total_sem_desconto` | Exibe o valor total sem descontos aplicáveis.                            |
-| `sensor.iptu_tubarao_proxima_data_vencimento` | Exibe a data mais próxima de vencimento (adicionado na versão 1.4.1).   |
+Cada CPF configurado vira um dispositivo com sete sensores:
+
+| Sensor | Tipo | Descrição |
+|---|---|---|
+| Nome do Proprietário | texto | Titular registrado para o CPF |
+| Status de Débitos | enum | `com_debito` ou `sem_debito` |
+| Valores Totais (Sem Juros) | monetário (BRL) | Soma das parcelas em aberto |
+| Valor Taxa Única | monetário (BRL) | Cota única, com desconto |
+| Valor Total Sem Desconto | monetário (BRL) | Total da coluna, sem desconto |
+| Próxima Data de Vencimento | data | Vencimento futuro mais próximo, incluindo hoje |
+| CPF Formatado | diagnóstico | CPF mascarado (`***.***.777-35`) |
+
+Todos os sensores trazem o atributo `last_successful_update` (ISO 8601) com o
+horário da última consulta bem-sucedida. O sensor de vencimento traz também
+`due_dates`, com todas as datas encontradas na página.
+
+Como **Próxima Data de Vencimento** é um sensor de data de verdade
+(`device_class: date`), dá para usar em automações sem parsear string:
+
+```yaml
+automation:
+  - alias: Avisar 3 dias antes do vencimento do IPTU
+    trigger:
+      - platform: template
+        value_template: >
+          {{ (states('sensor.proxima_data_vencimento') | as_datetime | as_local).date()
+             - now().date() == timedelta(days=3) }}
+    action:
+      - service: notify.persistent_notification
+        data:
+          message: >
+            IPTU vence em 3 dias:
+            R$ {{ states('sensor.valores_totais_sem_juros') }}
+```
+
+A consulta é feita a cada 12 horas.
+
+## Privacidade
+
+O CPF é gravado na entrada de configuração (é preciso, para consultar), mas
+**não circula pelo resto do Home Assistant**: os identificadores das entidades
+derivam do `entry_id`, e o título da integração, o nome do dispositivo e o
+sensor de CPF exibem apenas a forma mascarada. Isso mantém o dado fora do
+registro de entidades, do histórico do recorder e dos backups.
 
 ## Atualizações
 
+### Versão 2.0.0
+
+Reescrita da integração. Nenhuma ação é necessária ao atualizar: os
+identificadores das entidades são migrados automaticamente e o histórico é
+preservado.
+
+- **Falhas deixam de virar `R$ 0,00`.** Antes, qualquer erro de leitura da
+  página produzia zeros e "sem débito" — visualmente idêntico a estar tudo
+  quitado, então uma mudança no site da prefeitura passaria despercebida
+  indefinidamente. Agora a integração fica indisponível e registra o motivo.
+- **CPF fora dos identificadores.** Os `unique_id` das entidades continham o
+  CPF em claro; passam a derivar do `entry_id`, com migração automática.
+- **Erros distinguíveis na configuração.** "CPF não cadastrado", "site fora do
+  ar" e "layout mudou" eram todos reportados como CPF inválido. Os dígitos
+  verificadores agora são conferidos localmente, sem depender da rede.
+- **Próxima data de vencimento virou uma data de verdade** (`device_class:
+  date`), em vez do texto `dd/mm/aaaa`. Parcela que vence *hoje* deixa de ser
+  descartada.
+- **Valores monetários** ganharam `device_class: monetary` e unidade `BRL`.
+- **Vazamento de conexões corrigido**: o cliente HTTP nunca era fechado.
+  Trocado por `aiohttp`, com sessão dedicada e fechada no unload.
+- A análise do HTML saiu do event loop, que ela bloqueava a cada consulta.
+- Suíte de testes sobre HTML real do site (`tests/`).
+
 ### Versão 1.4.1
-- Adicionado o sensor `proxima_data_vencimento`, que exibe a data mais próxima de vencimento, considerando apenas datas futuras ou iguais a hoje.
-- Atualização das informações configurada para ser feita automaticamente uma vez por dia.
+
+- Sensor `proxima_data_vencimento`, com a data mais próxima entre as futuras.
+- Atualização automática uma vez por dia.
 
 ### Versão 1.4.0
-- Correções de bugs na captura de valores financeiros.
+
+- Correções na captura de valores financeiros.
 - Melhorias na formatação do CPF.
 
 ### Versão 1.3.0
-- Adicionado suporte ao sensor de valor total sem desconto.
+
+- Sensor de valor total sem desconto.
 - Melhorias na captura do nome do proprietário.
 
-## Logs
+## Diagnóstico
 
-Os logs podem ser visualizados no Home Assistant para monitorar erros ou verificar o comportamento do componente.
-
-Para habilitar logs detalhados, adicione o seguinte ao arquivo `configuration.yaml`:
+Para registrar em detalhe o que a integração faz:
 
 ```yaml
 logger:
-default: warning
-logs:
- custom_components.iptu_tubarao: debug
+  default: warning
+  logs:
+    custom_components.iptu_tubarao: debug
+```
+
+Se os sensores ficarem indisponíveis com uma mensagem sobre mudança de layout,
+o site da prefeitura provavelmente mudou;
+[abra uma issue](https://github.com/dougbaptista/iptu_tubarao/issues).
+
+## Desenvolvimento
+
+Os testes cobrem a leitura da página e não exigem um Home Assistant instalado:
+
+```bash
+pip install -r requirements-test.txt
+pytest
+```
+
+As respostas do site usadas nos testes ficam em `tests/fixtures/` — veja o
+[README de lá](tests/fixtures/README.md) antes de acrescentar capturas novas.
