@@ -181,3 +181,9 @@ uv pip install --python .venv/Scripts/python.exe -r requirements-dev.txt
 
 As respostas do site usadas nos testes ficam em `tests/fixtures/` — veja o
 [README de lá](tests/fixtures/README.md) antes de acrescentar capturas novas.
+
+## Créditos e licença
+
+Criado por [Douglas Baptista](https://dougsmarthome.com.br) (Doug Smart Home).
+Licença [Apache 2.0](LICENSE). Se fizer fork ou redistribuir, mantenha o arquivo
+[NOTICE](NOTICE) e indique que o projeto se baseia neste, com link para o original.
